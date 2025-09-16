@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Client Test</title>
+</head>
+<body>
+    <h1>Claude Code History Viewer - API Test</h1>
+    <div id="results"></div>
+    
+    <script>
+        // Simple API client test (JavaScript version)
+        const API_BASE_URL = 'http://localhost:3000/api';
+        
+        async function testApiEndpoints() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<p>Testing API endpoints...</p>';
+            
+            try {
+                // Test health endpoint
+                const healthResponse = await fetch(`${API_BASE_URL}/health`);
+                const healthData = await healthResponse.json();
+                results.innerHTML += `<p>✅ Health Check: ${JSON.stringify(healthData)}</p>`;
+                
+                // Test claude folder path
+                const claudePathResponse = await fetch(`${API_BASE_URL}/claude-folder-path`);
+                const claudePathData = await claudePathResponse.json();
+                results.innerHTML += `<p>✅ Claude Folder Path: ${JSON.stringify(claudePathData)}</p>`;
+                
+                if (claudePathData.success && claudePathData.data) {
+                    // Test projects endpoint
+                    const projectsResponse = await fetch(`${API_BASE_URL}/projects?claude_path=${encodeURIComponent(claudePathData.data)}`);
+                    const projectsData = await projectsResponse.json();
+                    results.innerHTML += `<p>✅ Projects: Found ${projectsData.data?.length || 0} projects</p>`;
+                    
+                    if (projectsData.success && projectsData.data && projectsData.data.length > 0) {
+                        const firstProject = projectsData.data[0];
+                        results.innerHTML += `<p>📁 First Project: ${firstProject.name} (${firstProject.session_count} sessions)</p>`;
+                        
+                        // Test sessions endpoint
+                        const sessionsResponse = await fetch(`${API_BASE_URL}/projects/${encodeURIComponent(firstProject.path)}/sessions`);
+                        const sessionsData = await sessionsResponse.json();
+                        results.innerHTML += `<p>✅ Sessions: Found ${sessionsData.data?.length || 0} sessions</p>`;
+                        
+                        if (sessionsData.success && sessionsData.data && sessionsData.data.length > 0) {
+                            const firstSession = sessionsData.data[0];
+                            results.innerHTML += `<p>📄 First Session: ${firstSession.actual_session_id} (${firstSession.message_count} messages)</p>`;
+                            
+                            // Test session token stats
+                            const tokenStatsResponse = await fetch(`${API_BASE_URL}/sessions/${encodeURIComponent(firstSession.file_path)}/token-stats`);
+                            const tokenStatsData = await tokenStatsResponse.json();
+                            results.innerHTML += `<p>✅ Token Stats: ${tokenStatsData.data?.total_tokens || 'N/A'} total tokens</p>`;
+                            
+                            // Test project stats summary
+                            const projectStatsResponse = await fetch(`${API_BASE_URL}/projects/${encodeURIComponent(firstProject.path)}/stats-summary`);
+                            const projectStatsData = await projectStatsResponse.json();
+                            results.innerHTML += `<p>✅ Project Stats: ${projectStatsData.data?.total_sessions || 'N/A'} sessions, ${projectStatsData.data?.total_tokens || 'N/A'} tokens</p>`;
+                        }
+                    }
+                }
+                
+                results.innerHTML += '<p>🎉 All API tests completed successfully!</p>';
+                
+            } catch (error) {
+                results.innerHTML += `<p>❌ Error: ${error.message}</p>`;
+                console.error('API test error:', error);
+            }
+        }
+        
+        // Run tests when page loads
+        testApiEndpoints();
+    </script>
+</body>
+</html>
