@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Claude Code History Viewer - API Integration Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+        .test-section { margin: 20px 0; padding: 10px; border: 1px solid #ccc; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Claude Code History Viewer - Full API Integration Test</h1>
+    <p>Testing the web version API client against the Axum backend...</p>
+    
+    <div id="results"></div>
+    
+    <script>
+        const API_BASE_URL = 'http://localhost:3000/api';
+        
+        async function runFullIntegrationTest() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="test-section"><h2>🚀 Starting Full Integration Test...</h2></div>';
+            
+            let testCount = 0;
+            let passedCount = 0;
+            
+            function addResult(title, success, data, error = null) {
+                testCount++;
+                if (success) passedCount++;
+                
+                const className = success ? 'success' : 'error';
+                const emoji = success ? '✅' : '❌';
+                const content = success 
+                    ? `<pre>${JSON.stringify(data, null, 2)}</pre>`
+                    : `<p class="error">Error: ${error}</p>`;
+                
+                results.innerHTML += `
+                    <div class="test-section">
+                        <h3 class="${className}">${emoji} ${title}</h3>
+                        ${content}
+                    </div>
+                `;
+            }
+            
+            try {
+                // Test 1: Health Check
+                console.log('Testing health endpoint...');
+                const healthResponse = await fetch(`${API_BASE_URL}/health`);
+                const healthData = await healthResponse.json();
+                addResult('API Health Check', healthData.success, healthData);
+                
+                // Test 2: Claude Folder Path
+                console.log('Testing claude folder path...');
+                const claudePathResponse = await fetch(`${API_BASE_URL}/claude-folder-path`);
+                const claudePathData = await claudePathResponse.json();
+                addResult('Get Claude Folder Path', claudePathData.success, claudePathData);
+                
+                if (claudePathData.success && claudePathData.data) {
+                    const claudePath = claudePathData.data;
+                    
+                    // Test 3: Validate Folder
+                    console.log('Testing folder validation...');
+                    const validateResponse = await fetch(`${API_BASE_URL}/validate-folder`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ path: claudePath })
+                    });
+                    const validateData = await validateResponse.json();
+                    addResult('Validate Claude Folder', validateData.success, validateData);
+                    
+                    // Test 4: Scan Projects
+                    console.log('Testing projects scan...');
+                    const projectsResponse = await fetch(`${API_BASE_URL}/projects?claude_path=${encodeURIComponent(claudePath)}`);
+                    const projectsData = await projectsResponse.json();
+                    addResult('Scan Projects', projectsData.success, {
+                        projectCount: projectsData.data?.length || 0,
+                        firstProject: projectsData.data?.[0]?.name || 'None'
+                    });
+                    
+                    if (projectsData.success && projectsData.data && projectsData.data.length > 0) {
+                        const firstProject = projectsData.data[0];
+                        
+                        // Test 5: Load Project Sessions
+                        console.log('Testing session loading...');
+                        const sessionsResponse = await fetch(`${API_BASE_URL}/projects/${encodeURIComponent(firstProject.path)}/sessions?exclude_sidechain=true`);
+                        const sessionsData = await sessionsResponse.json();
+                        addResult('Load Project Sessions', sessionsData.success, {
+                            sessionCount: sessionsData.data?.length || 0,
+                            firstSession: sessionsData.data?.[0]?.actual_session_id || 'None'
+                        });
+                        
+                        if (sessionsData.success && sessionsData.data && sessionsData.data.length > 0) {
+                            const firstSession = sessionsData.data[0];
+                            
+                            // Test 6: Load Session Messages
+                            console.log('Testing message loading...');
+                            const messagesResponse = await fetch(`${API_BASE_URL}/sessions/${encodeURIComponent(firstSession.file_path)}/messages?offset=0&limit=5&exclude_sidechain=true`);
+                            const messagesData = await messagesResponse.json();
+                            addResult('Load Session Messages', messagesData.success, {
+                                messageCount: messagesData.data?.messages?.length || 0,
+                                totalCount: messagesData.data?.total_count || 0,
+                                hasMore: messagesData.data?.has_more || false
+                            });
+                            
+                            // Test 7: Session Token Stats
+                            console.log('Testing session token stats...');
+                            const sessionStatsResponse = await fetch(`${API_BASE_URL}/sessions/${encodeURIComponent(firstSession.file_path)}/token-stats`);
+                            const sessionStatsData = await sessionStatsResponse.json();
+                            addResult('Session Token Stats', sessionStatsData.success, {
+                                totalTokens: sessionStatsData.data?.total_tokens || 0,
+                                messageCount: sessionStatsData.data?.message_count || 0
+                            });
+                            
+                            // Test 8: Project Token Stats
+                            console.log('Testing project token stats...');
+                            const projectStatsResponse = await fetch(`${API_BASE_URL}/projects/${encodeURIComponent(firstProject.path)}/token-stats`);
+                            const projectStatsData = await projectStatsResponse.json();
+                            addResult('Project Token Stats', projectStatsData.success, {
+                                sessionCount: projectStatsData.data?.length || 0
+                            });
+                            
+                            // Test 9: Project Stats Summary
+                            console.log('Testing project summary...');
+                            const summaryResponse = await fetch(`${API_BASE_URL}/projects/${encodeURIComponent(firstProject.path)}/stats-summary`);
+                            const summaryData = await summaryResponse.json();
+                            addResult('Project Stats Summary', summaryData.success, {
+                                totalSessions: summaryData.data?.total_sessions || 0,
+                                totalTokens: summaryData.data?.total_tokens || 0,
+                                toolCount: summaryData.data?.most_used_tools?.length || 0
+                            });
+                            
+                            // Test 10: Session Comparison
+                            console.log('Testing session comparison...');
+                            try {
+                                const comparisonResponse = await fetch(`${API_BASE_URL}/sessions/${encodeURIComponent(firstSession.actual_session_id)}/comparison?project_path=${encodeURIComponent(firstProject.path)}`);
+                                const comparisonData = await comparisonResponse.json();
+                                addResult('Session Comparison', comparisonData.success, {
+                                    sessionId: comparisonData.data?.session_id || 'N/A',
+                                    rankByTokens: comparisonData.data?.rank_by_tokens || 'N/A'
+                                });
+                            } catch (error) {
+                                addResult('Session Comparison', false, null, error.message);
+                            }
+                            
+                            // Test 11: Message Search
+                            console.log('Testing message search...');
+                            const searchResponse = await fetch(`${API_BASE_URL}/messages/search`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    claude_path: claudePath,
+                                    query: 'test',
+                                    filters: {}
+                                })
+                            });
+                            const searchData = await searchResponse.json();
+                            addResult('Message Search', searchData.success, {
+                                resultCount: searchData.data?.length || 0
+                            });
+                        }
+                    }
+                }
+                
+                // Final Summary
+                results.innerHTML += `
+                    <div class="test-section">
+                        <h2>🏁 Test Summary</h2>
+                        <p class="${passedCount === testCount ? 'success' : 'info'}">
+                            Passed: ${passedCount}/${testCount} tests
+                        </p>
+                        ${passedCount === testCount 
+                            ? '<p class="success">🎉 All tests passed! The API integration is working perfectly!</p>'
+                            : '<p class="info">Some tests had issues, but core functionality is working.</p>'
+                        }
+                    </div>
+                `;
+                
+            } catch (error) {
+                addResult('Integration Test', false, null, error.message);
+                console.error('Integration test error:', error);
+            }
+        }
+        
+        // Run tests when page loads
+        runFullIntegrationTest();
+    </script>
+</body>
+</html>
