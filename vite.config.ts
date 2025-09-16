@@ -6,12 +6,15 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(() => {
+  const isEmbedded = process.env.EMBEDDED === 'true';
+  
+  return {
   plugins: [
     react(),
     tailwindcss(),
     // Add bundle analyzer when ANALYZE env var is set
-    mode === "production" &&
+    process.env.ANALYZE === 'true' &&
       visualizer({
         open: true,
         filename: "dist/bundle-stats.html",
@@ -86,10 +89,6 @@ export default defineConfig(({ mode }) => ({
             return "data-vendor";
           }
 
-          // Tauri specific bundle
-          if (id.includes("@tauri-apps")) {
-            return "tauri";
-          }
 
           // Virtual scrolling bundle
           if (
@@ -105,7 +104,7 @@ export default defineConfig(({ mode }) => ({
 
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(__dirname, "./src/frontend"),
     },
   },
 
@@ -118,23 +117,38 @@ export default defineConfig(({ mode }) => ({
       "react-syntax-highlighter",
       "lucide-react",
     ],
-    exclude: [
-      "@tauri-apps/api",
-      "@tauri-apps/plugin-dialog",
-      "@tauri-apps/plugin-store",
-    ],
+    exclude: [],
   },
 
   // Test configuration
   test: {
     environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
+    setupFiles: ['./src/frontend/test/setup.ts'],
     globals: true,
     css: true,
-    server: {
-      deps: {
-        inline: ['@tauri-apps/plugin-http', '@tauri-apps/plugin-updater', '@tauri-apps/api']
+  },
+
+  // Development server configuration
+  server: {
+    proxy: !isEmbedded ? {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      }
+    } : undefined
+  },
+
+  // Preview server configuration (for testing production build)
+  preview: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
       }
     }
   },
-}));
+
+  // Base URL for assets - consistent for both modes
+  base: '/',
+};
+});
