@@ -17,10 +17,9 @@ dist
 dist-ssr
 *.local
 
-# Tauri
-src-tauri/target/
-src-tauri/Cargo.lock
-src-tauri/gen/
+# Rust backend
+src/backend/target/
+src/backend/Cargo.lock
 
 # Editor directories and files
 .vscode/*
@@ -61,3 +60,7 @@ coverage
 # Debug
 debug.log*
 
+# Agentic AI
+.claude/
+ai_docs/
+CLAUDE.md
