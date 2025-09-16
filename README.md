@@ -1,11 +1,13 @@
-A desktop app to browse and search your Claude Code conversation history stored in `~/.claude`.
-
-![Version](https://img.shields.io/badge/Version-1.0.0--beta.3-orange.svg)
-![Platform](https://img.shields.io/badge/Platform-macOS-lightgrey.svg)
-
-**Languages**: [English](README.md) | [한국어](README.ko.md) | [日本語](README.ja.md) | [中文 (简体)](README.zh-CN.md) | [中文 (繁體)](README.zh-TW.md)
-
 > ⚠️ **Beta software** - Things might break or change
+
+## Fork
+
+This is a fork of [jhlee0409/claude-code-history-viewer](https://github.com/jhlee0409/claude-code-history-viewer) with the following changes:
+
+- Converted from desktop app (Tauri) to web application (Axum)
+- Remove update system
+- Remove feedback system
+- Some cleanup and organizational changes
 
 ## Why this exists
 
@@ -54,35 +56,49 @@ The app also handles large conversation histories without freezing up, and auto-
 
 ## Installation
 
-### Download
+### Prerequisites
 
-Get the latest version from [Releases](https://github.com/jhlee0409/claude-code-history-viewer/releases).
+- **Node.js 18+** and **pnpm**
+- **Rust toolchain** (install from [rustup.rs](https://rustup.rs/))
 
-### Build from source
+### Build and Run
 
 ```bash
-git clone https://github.com/jhlee0409/claude-code-history-viewer.git
+git clone https://github.com/SaitoPhoenix/claude-code-history-viewer.git
 cd claude-code-history-viewer
 pnpm install
-pnpm tauri:build
 ```
 
-**Requirements**: Node.js 18+, pnpm, Rust toolchain, Xcode Command Line Tools (macOS)
+#### Development Mode
+```bash
+# Start frontend and backend separately
+pnpm run dev:full
+
+# Or start them individually:
+pnpm run dev          # Frontend only (http://localhost:5173)
+pnpm run dev:backend  # Backend only (http://localhost:3000)
+```
+
+#### Production Mode
+```bash
+# Build and start embedded web server
+pnpm run start:prod   # Builds frontend and starts server at http://localhost:3000
+```
 
 ## Usage
 
-1. Launch the app
-2. It automatically scans `~/.claude` for conversation data
-3. Browse projects in the left sidebar
-4. Click any session to view messages
-5. Check the analytics tab for usage insights
+1. Start the application using one of the commands above
+2. Open your browser to the displayed URL (typically http://localhost:3000)
+3. The app automatically scans `~/.claude` for conversation data
+4. Browse projects in the left sidebar
+5. Click any session to view messages
+6. Check the analytics tab for usage insights
 
 ## Current limitations
 
-- **macOS only** for now (Windows/Linux support planned)
 - **Beta software** - expect some rough edges
 - Large conversation histories (thousands of messages) might be slow to load initially
-- Auto-update system is still being tested
+- Requires manual startup (no system service yet)
 
 ## Data privacy
 
@@ -108,7 +124,9 @@ The app expects this structure:
 
 **Performance issues**: Try closing other apps if you have very large conversation histories. The app loads everything into memory for now.
 
-**Update problems**: Beta auto-updater might be flaky. Download manually from releases if needed.
+**Port already in use**: If port 3000 is busy, kill the existing process or change the port in `src/backend/src/main.rs`.
+
+**Build errors**: Ensure you have the latest Rust toolchain and Node.js 18+.
 
 ## Contributing
 
@@ -116,7 +134,9 @@ Pull requests welcome. This is a side project so response times might vary.
 
 ## Tech stack
 
-Built with Tauri (Rust + React). UI uses Tailwind CSS and Radix components.
+- **Backend**: Rust with Axum web framework
+- **Frontend**: React with TypeScript, Vite, Tailwind CSS, and Radix components
+- **Architecture**: Web application with embedded frontend (single binary for production)
 
 ## License
 
@@ -124,4 +144,4 @@ MIT License - see [LICENSE](LICENSE) file.
 
 ---
 
-**Questions or issues?** [Open an issue](https://github.com/jhlee0409/claude-code-history-viewer/issues) with details about your setup and what went wrong.
+**Questions or issues?** [Open an issue](https://github.com/SaitoPhoenix/claude-code-history-viewer/issues) with details about your setup and what went wrong.
